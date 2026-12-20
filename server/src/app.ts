@@ -10,10 +10,16 @@ import workflowRoutes from './routes/workflow.routes.js'
 
 export const app = express()
 
+const allowedOrigins = [
+  env.CLIENT_URL.replace(/\/+$/, ''),
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]
+
 app.use(helmet())
 app.use(
   cors({
-    origin: [env.CLIENT_URL, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: allowedOrigins,
     credentials: true,
   }),
 )

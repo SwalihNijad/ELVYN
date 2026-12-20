@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import cors from 'cors'
 import express from 'express'
 import helmet from 'helmet'
@@ -7,6 +10,10 @@ import { errorHandler } from './middleware/errorHandler.js'
 import aiRoutes from './routes/ai.routes.js'
 import authRoutes from './routes/auth.routes.js'
 import workflowRoutes from './routes/workflow.routes.js'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const clientDistPath = path.resolve(__dirname, '../../client/dist')
 
 export const app = express()
 
@@ -50,9 +57,25 @@ app.use('/api/auth', authRoutes)
 app.use('/api/workflows', workflowRoutes)
 app.use('/api/ai', aiRoutes)
 
-app.use((_req, res) => {
+// Keep unknown API endpoints returning JSON 404
+app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API endpoint not found.' })
 })
 
-app.use(errorHandler)
+// Serve built React frontend in single-service production mode
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath))
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api')) {
+      next()
+      return
+    }
+    res.sendFile(path.join(clientDistPath, 'index.html'))
+  })
+} else {
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' })
+  })
+}
 
+app.use(errorHandler)

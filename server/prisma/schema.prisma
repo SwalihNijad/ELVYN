@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+}
+
+enum RunStatus {
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  workflows    Workflow[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Workflow {
+  id          String         @id @default(cuid())
+  title       String
+  description String
+  category    String         @default("General")
+  status      WorkflowStatus @default(DRAFT)
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  steps       WorkflowStep[]
+  runs        WorkflowRun[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([userId, status])
+}
+
+model WorkflowStep {
+  id          String   @id @default(cuid())
+  order       Int
+  title       String
+  instruction String
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([workflowId, order])
+}
+
+model WorkflowRun {
+  id           String    @id @default(cuid())
+  input        String
+  output       String
+  status       RunStatus @default(COMPLETED)
+  errorMessage String?
+  durationMs   Int
+  workflowId   String
+  workflow     Workflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+
+  @@index([workflowId, createdAt])
+}
+
